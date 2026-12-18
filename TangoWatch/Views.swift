@@ -5,12 +5,10 @@
 
 import SwiftUI
 
-/// "v2.0 (4)" — marketing version and build number, to tell which build is installed.
+/// "v3.0", shown small under Start so it's clear which version is installed.
 let appVersion: String = {
-    let info = Bundle.main.infoDictionary
-    let version = info?["CFBundleShortVersionString"] as? String ?? "?"
-    let build = info?["CFBundleVersion"] as? String ?? "?"
-    return "v\(version) (\(build))"
+    let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    return "v" + version
 }()
 
 struct StartView: View {
@@ -40,8 +38,9 @@ struct StartView: View {
                     Text(error).font(.footnote).foregroundStyle(.red)
                 }
                 Text(appVersion)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundStyle(.tertiary)
+                    .padding(.top, 4)
             }
             .navigationTitle("Tango")
             .navigationDestination(isPresented: $testing) {
