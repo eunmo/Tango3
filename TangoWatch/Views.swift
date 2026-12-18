@@ -5,6 +5,14 @@
 
 import SwiftUI
 
+/// "v2.0 (4)" — marketing version and build number, to tell which build is installed.
+let appVersion: String = {
+    let info = Bundle.main.infoDictionary
+    let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+    let build = info?["CFBundleVersion"] as? String ?? "?"
+    return "v\(version) (\(build))"
+}()
+
 struct StartView: View {
     @Environment(WatchSession.self) private var session
     @State private var review = true
@@ -31,12 +39,26 @@ struct StartView: View {
                 if let error = session.errorMessage {
                     Text(error).font(.footnote).foregroundStyle(.red)
                 }
+                Text(appVersion)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
             }
             .navigationTitle("Tango")
             .navigationDestination(isPresented: $testing) {
                 TestView(words: $words) { testing = false }
             }
         }
+        #if DEBUG
+        // For simulator testing: launch with -autoStartReview or -autoStartTest.
+        .task {
+            let args = ProcessInfo.processInfo.arguments
+            guard args.contains("-autoStartReview") || args.contains("-autoStartTest") else { return }
+            try? await Task.sleep(for: .seconds(3))
+            words = await session.fetch(review: args.contains("-autoStartReview"))
+            print("autoStart fetched \(words.count) words, error: \(session.errorMessage ?? "none")")
+            testing = !words.isEmpty
+        }
+        #endif
     }
 }
 

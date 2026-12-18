@@ -72,10 +72,12 @@ final class WatchSession: NSObject, WCSessionDelegate {
 
     private func send(_ message: [String: Any]) async throws -> [String: Any] {
         let box = SendableBox(message)
+        // WatchConnectivity calls these handlers on a background queue. They must be
+        // @Sendable (not main-actor isolated), or Swift 6 traps when they run.
         let reply: SendableBox<[String: Any]> = try await withCheckedThrowingContinuation { continuation in
-            WCSession.default.sendMessage(box.value, replyHandler: { reply in
+            WCSession.default.sendMessage(box.value, replyHandler: { @Sendable reply in
                 continuation.resume(returning: SendableBox(reply))
-            }, errorHandler: { error in
+            }, errorHandler: { @Sendable error in
                 continuation.resume(throwing: error)
             })
         }
