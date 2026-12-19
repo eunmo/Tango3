@@ -30,6 +30,7 @@ struct HomeView: View {
         NavigationStack(path: $path) {
             CenterBarLayout(topInset: 8) {
                 VStack(spacing: 10) {
+                    header
                     ForEach(Language.allCases) { languageCard($0) }
                 }
             } bar: {
@@ -94,6 +95,18 @@ struct HomeView: View {
             .task { openDemoScreen() }
             #endif
         }
+    }
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text("Tango")
+                .font(.largeTitle.bold())
+            Text("v" + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""))
+                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .foregroundStyle(.tertiary)
+            Spacer()
+        }
+        .padding(.horizontal, 4)
     }
 
     private var canGo: Bool {
