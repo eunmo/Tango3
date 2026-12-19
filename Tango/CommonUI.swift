@@ -2,59 +2,31 @@
 //  CommonUI.swift
 //  Tango
 //
-//  The two button looks from the original storyboard app.
+//  Shared pieces: tinted Liquid Glass buttons and the centre-bar layout the
+//  original storyboard screens used (content above the middle, buttons below).
 //
 
 import SwiftUI
 
-/// Big button: a 10pt rounded ring (radius 25) with a filled 50pt dot in the
-/// middle holding the title — the old `setViewMask(isHollow: true)` look.
-struct RingButton: View {
-    let title: String
-    let color: Color
-    var fontSize: CGFloat = 15
+/// Large rounded button on a tinted Liquid Glass surface. `prominent` fills it
+/// with the tint (white content); otherwise the tint only colours the content.
+struct GlassButton<Label: View>: View {
+    var tint: Color
+    var prominent = false
+    var cornerRadius: CGFloat = 28
     let action: () -> Void
+    @ViewBuilder let label: Label
 
     var body: some View {
         Button(action: action) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 25)
-                    .strokeBorder(color, lineWidth: 10)
-                Circle()
-                    .fill(color)
-                    .frame(width: 50, height: 50)
-                Text(title)
-                    .font(.system(size: fontSize))
-                    .foregroundStyle(Color(.systemBackground))
-                    .lineLimit(1)
-                    .frame(width: 50, height: 50)
-                    .clipShape(Circle())
-            }
-            .contentShape(Rectangle())
+            label
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .foregroundStyle(prominent ? Color.white : tint)
+                .contentShape(.rect(cornerRadius: cornerRadius))
         }
         .buttonStyle(.plain)
-    }
-}
-
-/// Small 60×60 filled button with radius-25 corners — the old
-/// `setViewMask(isHollow: false)` look.
-struct TileButton: View {
-    let title: String
-    let color: Color
-    var fontSize: CGFloat = 15
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: fontSize))
-                .foregroundStyle(Color(.systemBackground))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(width: 60, height: 60)
-                .background(color, in: RoundedRectangle(cornerRadius: 25))
-        }
-        .buttonStyle(.plain)
+        .glassEffect(.regular.tint(prominent ? tint : tint.opacity(0.12)).interactive(),
+                     in: .rect(cornerRadius: cornerRadius))
     }
 }
 
@@ -83,8 +55,10 @@ struct CenterBarLayout<Top: View, Bar: View, Bottom: View>: View {
                     .frame(height: 50)
                 bottom
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.bottom, 8)
             }
             .padding(.horizontal, margin)
         }
+        .background(Color(.systemGroupedBackground).ignoresSafeArea())
     }
 }

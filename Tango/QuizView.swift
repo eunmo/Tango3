@@ -34,22 +34,34 @@ struct QuizView: View {
     private var incorrectCount: Int { answers.count - correctCount }
 
     var body: some View {
-        CenterBarLayout(topInset: 16) {
+        CenterBarLayout(topInset: 12) {
             card
         } bar: {
             progress
         } bottom: {
             HStack(spacing: 16) {
-                RingButton(title: "✗", color: .orange, fontSize: 30, action: handleFalse)
-                RingButton(title: "✓", color: .blue, fontSize: 30, action: handleTrue)
+                GlassButton(tint: .orange, prominent: pending == false, action: handleFalse) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 40, weight: .bold))
+                }
+                .opacity(isFinished ? 0.4 : 1)
+                GlassButton(tint: .blue, prominent: pending == true || isFinished, action: handleTrue) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 40, weight: .bold))
+                }
             }
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .persistentSystemOverlays(.hidden)
+        .animation(.snappy(duration: 0.25), value: pending)
+        .animation(.snappy(duration: 0.25), value: index)
         .alert("\(incorrectCount)/\(words.count) wrong", isPresented: $showRestart) {
             Button("Restart", action: restart)
         }
+        #if DEBUG
+        .onAppear(perform: applyDemoState)
+        #endif
         .background {
             Group {
                 Button("", action: handleFalse).keyboardShortcut("4", modifiers: .numericPad)
@@ -69,47 +81,78 @@ struct QuizView: View {
         case .some(false): .orange
         case .none: .clear
         }
-        let word = isFinished ? nil : words[index]
-        let revealed = pending != nil
 
         return ZStack {
-            RoundedRectangle(cornerRadius: 25)
-                .strokeBorder(borderColor, lineWidth: 10)
+            RoundedRectangle(cornerRadius: 32)
+                .fill(Color(.secondarySystemGroupedBackground))
+                .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
+            RoundedRectangle(cornerRadius: 32)
+                .strokeBorder(borderColor, lineWidth: 4)
+            if isFinished {
+                summaryView
+            } else {
+                wordView(words[index], revealed: pending != nil)
+                    .id(index)
+                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                            removal: .move(edge: .leading).combined(with: .opacity)))
+            }
+        }
+        .clipShape(.rect(cornerRadius: 32))
+        .contentShape(Rectangle())
+    }
 
-            Text(word?.word ?? summary)
-                .font(.system(size: 40, weight: .semibold))
+    /// The word stays exactly centred: the reading and the meaning get equal
+    /// flexible space above and below it.
+    private func wordView(_ word: Word, revealed: Bool) -> some View {
+        VStack(spacing: 10) {
+            Text(word.yomigana)
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .opacity(revealed ? 1 : 0)
+                .offset(y: revealed ? 0 : 6)
+            Text(word.word)
+                .font(.system(size: 48, weight: .bold))
                 .minimumScaleFactor(0.3)
                 .lineLimit(1)
-                .padding(.horizontal, 10)
-                .overlay(alignment: .top) {
-                    Text("\(word?.yomigana ?? "")  ")
-                        .font(.system(size: 17))
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                        .alignmentGuide(.top) { $0[.bottom] + 2 }
-                        .opacity(revealed ? 1 : 0)
-                }
-                .overlay(alignment: .bottom) {
-                    Text(formatMeaning(word?.meaning ?? ""))
-                        .font(.system(size: 17))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 38)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .alignmentGuide(.bottom) { $0[.top] - 2 }
-                        .opacity(revealed ? 1 : 0)
-                }
+            Text(formatMeaning(word.meaning))
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .opacity(revealed ? 1 : 0)
+                .offset(y: revealed ? 0 : -6)
         }
-        .contentShape(Rectangle())
+        .padding(.horizontal, 24)
+        .padding(.vertical, 20)
+    }
+
+    private var summaryView: some View {
+        let duration = Int(Date().timeIntervalSince(startTime))
+        return VStack(spacing: 6) {
+            Image(systemName: incorrectCount == 0 ? "checkmark.seal.fill" : "checkmark.circle.fill")
+                .font(.system(size: 52))
+                .foregroundStyle(.blue)
+                .symbolEffect(.bounce, value: isFinished)
+            Text("\(correctCount)/\(words.count)")
+                .font(.system(size: 56, weight: .bold, design: .rounded))
+            Text(String(format: "correct · %02d:%02d", duration / 60, duration % 60))
+                .font(.title3)
+                .foregroundStyle(.secondary)
+            Text("Tap ✓ to save")
+                .font(.footnote)
+                .foregroundStyle(.tertiary)
+                .padding(.top, 8)
+        }
     }
 
     private var progress: some View {
         Button(action: prev) {
-            HStack(spacing: 15) {
+            HStack(spacing: 8) {
                 ForEach(words.indices, id: \.self) { i in
-                    Circle()
+                    Capsule()
                         .fill(dotColor(i))
-                        .frame(width: 30, height: 30)
+                        .frame(width: i == index ? 28 : 12, height: 12)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -122,13 +165,24 @@ struct QuizView: View {
     private func dotColor(_ i: Int) -> Color {
         if i < answers.count { return answers[i] ? .blue : .orange }
         if i == index { return .primary }
-        return Color(.systemGray)
+        return Color(.systemGray4)
     }
 
-    private var summary: String {
-        let duration = Int(Date().timeIntervalSince(startTime))
-        return String(format: "%d/%d correct in %02d:%02d", correctCount, words.count, duration / 60, duration % 60)
+    #if DEBUG
+    /// See HomeView.openDemoScreen: `-demo reveal` shows word 3 revealed, `-demo done` the summary.
+    private func applyDemoState() {
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("reveal"), words.count > 2 {
+            answers = [true, false]
+            index = 2
+            pending = true
+        } else if args.contains("done") {
+            answers = words.indices.map { $0 != 1 }
+            index = words.count
+            startTime = Date().addingTimeInterval(-83)
+        }
     }
+    #endif
 
     // MARK: Actions
 
