@@ -134,7 +134,7 @@ struct HomeView: View {
         let isSelected = route == selected
         let count = library.count(language, mode)
         return Button {
-            withAnimation(.snappy) { selected = route }
+            withAnimation(.snappy) { selected = isSelected ? nil : route }   // tap again to deselect (Stats then shows all)
         } label: {
             VStack(spacing: 0) {
                 Text("\(count)")
