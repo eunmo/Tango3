@@ -88,6 +88,7 @@ struct HomeView: View {
             } message: {
                 Text(library.lastSyncError ?? "")
             }
+            .sensoryFeedback(.selection, trigger: selected)
             .background { keyboardShortcuts }
             #if DEBUG
             .task { openDemoScreen() }

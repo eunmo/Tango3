@@ -8,7 +8,7 @@
 
 import SwiftUI
 
-/// "v3.3", shown small under Start so it's clear which version is installed.
+/// "v3.4", shown small under Start so it's clear which version is installed.
 let appVersion: String = {
     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     return "v" + version

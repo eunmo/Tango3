@@ -56,6 +56,11 @@ struct QuizView: View {
         .persistentSystemOverlays(.hidden)
         .animation(.snappy(duration: 0.25), value: pending)
         .animation(.snappy(duration: 0.25), value: index)
+        .sensoryFeedback(.selection, trigger: pending)
+        .sensoryFeedback(trigger: answers.count) { old, new in
+            guard new > old, let last = answers.last else { return nil }
+            return last ? .success : .error
+        }
         .alert("\(incorrectCount)/\(words.count) wrong", isPresented: $showRestart) {
             Button("Restart", action: restart)
         }
